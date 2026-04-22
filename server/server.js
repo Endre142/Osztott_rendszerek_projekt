@@ -259,6 +259,14 @@ app.post('/api/vote', authMiddleware, async (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 
-connectDatabase()
-    .then(() => app.listen(PORT, () => console.log(`Szerver fut: port ${PORT} (PID: ${process.pid})`)))
-    .catch(err => { console.error('DB kapcsolat sikertelen:', err.message); process.exit(1); });
+const server = app.listen(PORT, () => console.log(`Szerver fut: port ${PORT} (PID: ${process.pid})`));
+
+function tryConnect(attempt = 1) {
+    connectDatabase()
+        .then(() => console.log(`DB csatlakozva (PID: ${process.pid})`))
+        .catch(err => {
+            console.error(`DB kapcsolat sikertelen (${attempt}. kísérlet):`, err.message);
+            setTimeout(() => tryConnect(attempt + 1), Math.min(attempt * 2000, 30000));
+        });
+}
+tryConnect();
